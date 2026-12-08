@@ -1,0 +1,54 @@
+name: Export and benchmark Fast DPDFNet INT8
+on:
+  push:
+    branches: [fast-dpdfnet-int8]
+    paths:
+      - '.github/workflows/build-fast-dpdfnet-int8.yml'
+      - 'tools/benchmark_fast_dpdfnet.py'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Fetch pinned exporter
+        run: |
+          git clone https://github.com/suyash-singh101/fast-dpdfnet.git exporter
+          git -C exporter checkout 04a2b380382b8fe338ec3422865d9d12ef8f437c
+          python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install './exporter[convert]'
+      - name: Fetch original models and existing verified FP32 exports
+        run: |
+          mkdir -p output
+          curl -fL --retry 3 https://github.com/k2-fsa/sherpa-onnx/releases/download/speech-enhancement-models/dpdfnet_baseline.onnx -o baseline.onnx
+          curl -fL --retry 3 https://github.com/Persie0/OnnxModels/releases/download/v1_2/dpdfnet2_48khz_hr.onnx -o hr.onnx
+          curl -fL --retry 3 https://github.com/Persie0/OnnxModels/releases/download/v1_2/dpdfnet8.onnx -o dpdfnet8.onnx
+          curl -fL --retry 3 https://github.com/Persie0/OnnxModels/releases/download/fast-dpdfnet-fp32-v1/dpdfnet_baseline_bt_fp32.onnx -o output/dpdfnet_baseline_bt_fp32.onnx
+          curl -fL --retry 3 https://github.com/Persie0/OnnxModels/releases/download/fast-dpdfnet-fp32-v1/dpdfnet2_48khz_hr_t1_fp32.onnx -o output/dpdfnet2_48khz_hr_t1_fp32.onnx
+          echo 'debaf0e8893479fca91b8b4c1eae8db195aa8980ccc9012f5809fde2b738151a  baseline.onnx' | sha256sum -c
+          echo '0b399f8a58dc4d70d8cd97541f5c39869406145193b957d00a03b66070944928  hr.onnx' | sha256sum -c
+          echo '2751c1f5a4e849d23a07c675b4c838158b249b42152f10cc318522dd339134f0  dpdfnet8.onnx' | sha256sum -c
+          echo 'a590d9709539bf704901e1d0f62e2b1e8b03e7a293b5e1935b22b5fde6ab3ab8  output/dpdfnet_baseline_bt_fp32.onnx' | sha256sum -c
+          echo '70f80657885e1a652d2fe9e953b9e9b677e02d1348d5e0f58fcfdd8d0812d147  output/dpdfnet2_48khz_hr_t1_fp32.onnx' | sha256sum -c
+      - name: Generate and benchmark every variant
+        run: |
+          lscpu | tee output/cpu.txt
+          python -m pip freeze > output/requirements.txt
+          python tools/benchmark_fast_dpdfnet.py
+          (cd output && sha256sum *.onnx > SHA256SUMS)
+          cat output/benchmark.csv
+          cat output/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fast-dpdfnet-fp32-int8
+          path: output/
+      - name: Publish validated model variants
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create fast-dpdfnet-fp32-int8-v1 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Fast DPDFNet FP32 and INT8 v1" --notes "Single-stream FP32 and selective QInt8 exports for 16 kHz baseline and 48 kHz HR. Includes benchmark CSV/JSON, dependency versions, CPU and SHA256 checksums. Quantized models validated against corresponding original on synthetic noisy speech; not a perceptual quality benchmark." output/*
