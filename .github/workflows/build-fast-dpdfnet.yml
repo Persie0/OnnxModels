@@ -1,0 +1,105 @@
+name: Build Fast DPDFNet FP32 models
+on:
+  push:
+    branches: [fast-dpdfnet-fp32]
+    paths: [.github/workflows/build-fast-dpdfnet.yml]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Fetch pinned exporter
+        run: |
+          git clone https://github.com/suyash-singh101/fast-dpdfnet.git exporter
+          git -C exporter checkout 04a2b380382b8fe338ec3422865d9d12ef8f437c
+          python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install './exporter[convert]' pytest
+      - name: Export and validate single-stream FP32
+        run: |
+          mkdir -p output
+          python - <<'PY'
+          import numpy as np
+          import onnx
+          import onnxruntime as ort
+          from fast_dpdfnet import FastDPDFNet, export_batched_baseline, optimize_t1_onnx, resolve_upstream_onnx
+          from fast_dpdfnet.cli import _run_reference_t1_16k, _synthetic_noisy_speech_16k
+          src = resolve_upstream_onnx("baseline")
+          bt = export_batched_baseline(src, "output/dpdfnet_baseline_bt_fp32.onnx", pad8_simd=True)
+          onnx.checker.check_model(str(bt))
+          engine = FastDPDFNet(bt)
+          x = _synthetic_noisy_speech_16k(duration_s=2.0)[:32000]
+          def run(t):
+              st = engine.create_stream()
+              return np.concatenate([engine.process_chunk(x[i:i+t*160], st) for i in range(0,len(x),t*160)])
+          a, b = run(1), run(10)
+          assert np.isfinite(b).all() and np.max(np.abs(a-b)) < 1e-5
+          # Compare raw spectral output, including recurrent state warmup, independently of WAV boundary conventions.
+          ref = ort.InferenceSession(str(src), providers=["CPUExecutionProvider"])
+          m = ref.get_modelmeta().custom_metadata_map
+          state = np.zeros(int(m["state_size"]), np.float32)
+          erb = np.fromstring(m["erb_norm_init"], sep=",", dtype=np.float32)
+          spec = np.fromstring(m["spec_norm_init"], sep=",", dtype=np.float32)
+          state[:len(erb)] = erb
+          state[len(erb):len(erb)+len(spec)] = spec
+          # Use identical zero-history STFT and overlap-add conventions as the chunk runtime.
+          from fast_dpdfnet.dsp import make_vorbis_window
+          win = make_vorbis_window(320)
+          hist = np.zeros(160,np.float32)
+          tail = np.zeros(160,np.float32)
+          outs = []
+          for i in range(0,len(x),160):
+              hop = x[i:i+160]
+              z = np.fft.rfft(np.concatenate((hist,hop))*win)
+              hist = hop
+              f = np.stack((z.real,z.imag),axis=-1).astype(np.float32)[None,None]
+              y,state = ref.run(None,{"spec":f,"state_in":state})
+              v = y.reshape(161,2)
+              td = np.fft.irfft(v[:,0]+1j*v[:,1],n=320).astype(np.float32)*win
+              outs.append(td[:160]+tail)
+              tail = td[160:]
+          expected = np.concatenate(outs)
+          # The optimized graph must match the source (allow negligible float32 rounding).
+          assert np.max(np.abs(expected-b)) < 5e-5, np.max(np.abs(expected-b))
+          print("Baseline BT parity verified")
+          PY
+      - name: Optimize 48 kHz FP32 without changing its interface
+        run: |
+          curl -fL https://github.com/Persie0/OnnxModels/releases/download/v1_2/dpdfnet2_48khz_hr.onnx -o hr.onnx
+          echo '0b399f8a58dc4d70d8cd97541f5c39869406145193b957d00a03b66070944928  hr.onnx' | sha256sum -c
+          python - <<'PY'
+          import numpy as np
+          import onnx
+          import onnxruntime as ort
+          from fast_dpdfnet import optimize_t1_onnx
+          dst = optimize_t1_onnx("hr.onnx", "output/dpdfnet2_48khz_hr_t1_fp32.onnx", quantize_qint8=False)
+          onnx.checker.check_model(str(dst))
+          a,b = [ort.InferenceSession(str(p), providers=["CPUExecutionProvider"]) for p in ("hr.onnx",dst)]
+          assert [(i.name,i.shape,i.type) for i in a.get_inputs()] == [(i.name,i.shape,i.type) for i in b.get_inputs()]
+          m = a.get_modelmeta().custom_metadata_map
+          assert m == b.get_modelmeta().custom_metadata_map
+          state = np.zeros(int(m["state_size"]), np.float32)
+          erb = np.fromstring(m["erb_norm_init"], sep=",", dtype=np.float32)
+          spec = np.fromstring(m["spec_norm_init"], sep=",", dtype=np.float32)
+          state[:len(erb)] = erb
+          state[len(erb):len(erb)+len(spec)] = spec
+          st1,st2 = state.copy(),state.copy()
+          rng = np.random.default_rng(42)
+          for _ in range(100):
+              x = rng.normal(0,2,(1,1,481,2)).astype(np.float32)
+              y1,st1 = a.run(None,{"spec":x,"state_in":st1})
+              y2,st2 = b.run(None,{"spec":x,"state_in":st2})
+              assert np.isfinite(y2).all() and np.max(np.abs(y1-y2)) < 5e-5
+          print("48 kHz T1 parity verified")
+          PY
+      - name: Publish verified models
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          (cd output && sha256sum *.onnx > SHA256SUMS)
+          cat output/SHA256SUMS
+          gh release create fast-dpdfnet-fp32-v1 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Fast DPDFNet FP32 v1" --notes "Baseline 16 kHz BT and 48 kHz HR T1 FP32; pinned upstream exporter; parity validated." output/*
