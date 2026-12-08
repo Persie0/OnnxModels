@@ -1,0 +1,65 @@
+name: Benchmark DPDFNet speech quality
+on:
+  push:
+    branches: [fast-dpdfnet-quality]
+    paths: ['tools/benchmark_dpdfnet_quality.py', '.github/workflows/benchmark-dpdfnet-quality.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    env:
+      OPENBLAS_NUM_THREADS: 1
+      OMP_NUM_THREADS: 1
+      MKL_NUM_THREADS: 1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install pinned runtime and quality metrics
+        run: |
+          git clone https://github.com/suyash-singh101/fast-dpdfnet.git exporter
+          git -C exporter checkout 04a2b380382b8fe338ec3422865d9d12ef8f437c
+          python -m pip install ./exporter scipy soundfile pesq pystoi
+      - name: Download paired VoiceBank-DEMAND 48 kHz test set
+        run: |
+          curl -fL --retry 3 'https://datashare.ed.ac.uk/bitstreams/dec213d3-bf57-4777-9663-c24bdce92d5e/download' -o clean.zip
+          curl -fL --retry 3 'https://datashare.ed.ac.uk/bitstreams/13c1bfbf-14a6-41db-9b41-8f7310f01ad5/download' -o noisy.zip
+          sha256sum clean.zip noisy.zip
+      - name: Download and verify published model checkpoints
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p models
+          gh release download fast-dpdfnet-fp32-int8-v1 --repo "$GITHUB_REPOSITORY" --pattern '*.onnx' --pattern SHA256SUMS --dir models
+          (cd models && sha256sum -c SHA256SUMS)
+          curl -fL --retry 3 https://github.com/k2-fsa/sherpa-onnx/releases/download/speech-enhancement-models/dpdfnet_baseline.onnx -o models/baseline.onnx
+          curl -fL --retry 3 https://github.com/Persie0/OnnxModels/releases/download/v1_2/dpdfnet2_48khz_hr.onnx -o models/hr.onnx
+          curl -fL --retry 3 https://github.com/Persie0/OnnxModels/releases/download/v1_2/dpdfnet8.onnx -o models/dpdfnet8.onnx
+          echo 'debaf0e8893479fca91b8b4c1eae8db195aa8980ccc9012f5809fde2b738151a  models/baseline.onnx' | sha256sum -c
+          echo '0b399f8a58dc4d70d8cd97541f5c39869406145193b957d00a03b66070944928  models/hr.onnx' | sha256sum -c
+          echo '2751c1f5a4e849d23a07c675b4c838158b249b42152f10cc318522dd339134f0  models/dpdfnet8.onnx' | sha256sum -c
+      - name: Run paired speech benchmark
+        run: |
+          python tools/benchmark_dpdfnet_quality.py
+          python -m pip freeze > quality-results/requirements.txt
+          sha256sum clean.zip noisy.zip > quality-results/dataset-sha256.txt
+          cat quality-results/summary.csv
+      - uses: actions/upload-artifact@v4
+        with:
+          name: voicebank-demand-quality
+          path: quality-results/
+      - name: Publish quality benchmark data
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd quality-results
+          mv summary.csv voicebank-quality.csv
+          mv summary.json voicebank-quality.json
+          mv per_clip.csv voicebank-per-clip.csv
+          mv manifest.txt voicebank-manifest.txt
+          mv requirements.txt voicebank-requirements.txt
+          mv dataset-sha256.txt voicebank-dataset-sha256.txt
+          gh release upload fast-dpdfnet-fp32-int8-v1 --repo "$GITHUB_REPOSITORY" voicebank-*
