@@ -55,8 +55,15 @@ def export(module, inputs, path, names, outputs):
 def quantize(src, dst, bits):
     config = DefaultWeightOnlyQuantConfig(
         block_size=32, is_symmetric=True, bits=bits,
-        quant_format=QuantFormat.QOperator, op_types_to_quantize=("MatMul", "Gather"))
-    q = MatMulNBitsQuantizer(str(src), algo_config=config)
+        quant_format=QuantFormat.QOperator, op_types_to_quantize=("MatMul", "Gather") if bits == 4 else ("MatMul",))
+    source = onnx.load(str(src))
+    initializers = {i.name: i for i in source.graph.initializer}
+    exclude = [n.name for n in source.graph.node if n.op_type == "Gather"
+               and (n.input[0] not in initializers or
+                    initializers[n.input[0]].data_type != TensorProto.FLOAT or
+                    len(initializers[n.input[0]].dims) != 2 or
+                    np.prod(initializers[n.input[0]].dims) < 4096)]
+    q = MatMulNBitsQuantizer(source, algo_config=config, nodes_to_exclude=exclude)
     q.process()
     model = q.model.model
     # Compress remaining convolution kernels with symmetric per-output-channel
@@ -65,12 +72,14 @@ def quantize(src, dst, bits):
     from collections import Counter
     consumers = Counter(i for n in graph.node for i in n.input)
     conv_weights = {n.input[1] for n in graph.node if n.op_type == "Conv" and len(n.input) > 1}
+    if bits == 8:
+        conv_weights |= {n.input[0] for n in graph.node if n.op_type == "Gather" and len(n.input) > 1}
     prefix = []
     for weight in list(graph.initializer):
         if weight.name not in conv_weights or consumers[weight.name] != 1:
             continue
         x = numpy_helper.to_array(weight)
-        if x.dtype != np.float32 or x.ndim < 2:
+        if x.dtype != np.float32 or x.ndim < 2 or x.size < 256:
             continue
         axes = tuple(range(1, x.ndim))
         scale = np.maximum(np.max(np.abs(x), axis=axes) / 127, 1e-12).astype(np.float32)
@@ -117,7 +126,7 @@ text = TextEncoderWrapper(model.backbone.language_backbone).eval()
 vision = SegmentationWrapper(model).eval()
 # Use real tokenizer and a deterministic input. This is a numerical smoke test,
 # not a dataset-level segmentation quality benchmark.
-tokens = model.backbone.language_backbone.tokenizer(["person"])
+tokens = model.backbone.language_backbone.tokenizer(["person"], context_length=16)
 if not isinstance(tokens, torch.Tensor):
     raise TypeError("Unexpected tokenizer result")
 tokens = tokens[:, :16].to(dtype=torch.long)
