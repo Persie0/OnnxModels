@@ -22,13 +22,15 @@ jobs:
       - name: Export and validate single-stream FP32
         run: |
           mkdir -p output
+          curl -fL --retry 3 https://github.com/k2-fsa/sherpa-onnx/releases/download/speech-enhancement-models/dpdfnet_baseline.onnx -o baseline.onnx
+          echo 'debaf0e8893479fca91b8b4c1eae8db195aa8980ccc9012f5809fde2b738151a  baseline.onnx' | sha256sum -c
           python - <<'PY'
           import numpy as np
           import onnx
           import onnxruntime as ort
           from fast_dpdfnet import FastDPDFNet, export_batched_baseline, optimize_t1_onnx, resolve_upstream_onnx
           from fast_dpdfnet.cli import _run_reference_t1_16k, _synthetic_noisy_speech_16k
-          src = resolve_upstream_onnx("baseline")
+          src = "baseline.onnx"
           bt = export_batched_baseline(src, "output/dpdfnet_baseline_bt_fp32.onnx", pad8_simd=True)
           onnx.checker.check_model(str(bt))
           engine = FastDPDFNet(bt)
