@@ -1,0 +1,35 @@
+name: Benchmark 48 kHz DPDFNet chunk export
+on:
+  push:
+    branches: [experiment-dpdfnet-48khz-chunks]
+    paths:
+      - '.github/workflows/benchmark-dpdfnet-48khz.yml'
+      - 'tools/export_dpdfnet_scan.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install model tools
+        run: python -m pip install numpy onnx onnxruntime
+      - name: Fetch pinned original and T1 models
+        run: |
+          curl -fL --retry 3 https://github.com/Persie0/OnnxModels/releases/download/v1_2/dpdfnet2_48khz_hr.onnx -o original.onnx
+          curl -fL --retry 3 https://github.com/Persie0/OnnxModels/releases/download/fast-dpdfnet-fp32-v1/dpdfnet2_48khz_hr_t1_fp32.onnx -o optimized.onnx
+          echo '0b399f8a58dc4d70d8cd97541f5c39869406145193b957d00a03b66070944928  original.onnx' | sha256sum -c
+          echo '70f80657885e1a652d2fe9e953b9e9b677e02d1348d5e0f58fcfdd8d0812d147  optimized.onnx' | sha256sum -c
+      - name: Export sequential chunk graph and benchmark
+        run: python tools/export_dpdfnet_scan.py original.onnx optimized.onnx dpdfnet2_48khz_hr_scan_fp32.onnx | tee benchmark.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: experimental-48khz-scan
+          path: |
+            dpdfnet2_48khz_hr_scan_fp32.onnx
+            benchmark.txt
+          if-no-files-found: error
