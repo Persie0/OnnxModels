@@ -1,0 +1,103 @@
+name: Build EfficientSAM3 EV-M INT8 and INT4
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: "Publish public release after confirming upstream checkpoint redistribution rights"
+        type: boolean
+        default: false
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/build-efficientsam3.yml'
+      - 'scripts/build_efficientsam3.py'
+permissions:
+  contents: read
+concurrency:
+  group: efficientsam3-evm-build
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Fetch pinned upstream
+        run: |
+          git clone https://github.com/SimonZeng7108/efficientsam3.git upstream
+          git -C upstream checkout --detach bd0936c788fed8d51fa799437f05abd97b401b06
+          git -C upstream submodule update --init --recursive
+      - name: Install CPU conversion dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install torch==2.7.1 torchvision==0.22.1 --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -e ./upstream -e ./upstream/sam3
+          python -m pip install 'numpy<2.3' onnx==1.19.1 onnxruntime==1.23.2 einops scipy opencv-python-headless Pillow yacs fvcore pycocotools segment-anything triton==3.3.1 psutil
+      - name: Download checkpoint
+        run: |
+          mkdir -p weights output
+          python - <<'PY'
+          from huggingface_hub import hf_hub_download
+          from pathlib import Path
+          import shutil
+          path = hf_hub_download("Simon7108528/EfficientSAM3",
+              "efficientsam3_ft/efficientsam3_efficientvit.pt", revision="85b0589")
+          shutil.copyfile(path, "weights/evm.pt")
+          PY
+          sha256sum weights/evm.pt | tee checkpoint-sha256.txt
+      - name: Export masks and quantize both graphs
+        env:
+          PYTHONUNBUFFERED: '1'
+          OMP_NUM_THREADS: '2'
+        run: |
+          python scripts/build_efficientsam3.py --upstream upstream --checkpoint weights/evm.pt --output output
+          cp checkpoint-sha256.txt output/
+          python -m pip freeze > output/requirements.txt
+          cat > output/README.txt <<'EOF'
+          EfficientSAM3 EV-M image-only text-prompted segmentation.
+          Upstream: https://github.com/SimonZeng7108/efficientsam3
+          Checkpoints: https://huggingface.co/Simon7108528/EfficientSAM3
+          Paper: https://arxiv.org/abs/2511.15833
+          Converted and quantized; not official upstream builds.
+          INT8 uses weight-only MatMul and INT8 convolution/embedding storage.
+          INT4 uses blockwise MatMul/Gather and INT8 convolution storage.
+          Both retain float activations and other unquantized parameters.
+          Requires ONNX Runtime 1.23.2 or compatible build with contrib ops.
+          Use original CLIP BPE tokenizer, context 16, padding 0.
+          RGB image resize to 1008x1008, NCHW float32, normalized to [-1,1].
+          Pass text outputs by name to vision graph; unused inputs may be absent.
+          Boxes: normalized xyxy. Scores: presence-gated probabilities.
+          Resize mask logits bilinearly to original dimensions then threshold at 0.
+          Smoke tested on CPU; mobile speed and real-image accuracy not established.
+          Upstream declares Apache 2.0 and references additional upstream licenses.
+          See original terms including SAM3, EdgeSAM and MobileCLIP before redistribution.
+          EOF
+          (cd output && sha256sum * | grep -v '  SHA256SUMS$' > ../SHA256SUMS && mv ../SHA256SUMS SHA256SUMS)
+          cat output/validation.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: efficientsam3-evm-int8-int4
+          path: output/
+          if-no-files-found: error
+          retention-days: 7
+  publish:
+    if: github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: efficientsam3-evm-int8-int4
+          path: output
+      - name: Publish new dedicated prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag=efficientsam3-evm-int8-int4-v1
+          gh release create "$tag" output/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "EfficientSAM3 EV-M INT8 and INT4 (experimental)" --notes-file output/README.txt
