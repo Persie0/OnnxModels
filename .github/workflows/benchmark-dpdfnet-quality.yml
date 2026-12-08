@@ -22,7 +22,7 @@ jobs:
         run: |
           git clone https://github.com/suyash-singh101/fast-dpdfnet.git exporter
           git -C exporter checkout 04a2b380382b8fe338ec3422865d9d12ef8f437c
-          python -m pip install ./exporter scipy soundfile pesq pystoi
+          python -m pip install ./exporter onnx scipy soundfile pesq pystoi
       - name: Download paired VoiceBank-DEMAND 48 kHz test set
         run: |
           curl -fL --retry 3 'https://datashare.ed.ac.uk/bitstreams/dec213d3-bf57-4777-9663-c24bdce92d5e/download' -o clean.zip
