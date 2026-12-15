@@ -1,0 +1,4 @@
+# Reproducible host tooling for Python 3.12.
+tensorflow-cpu==2.16.1
+numpy==1.26.4
+flatbuffers==26.12.11
