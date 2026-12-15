@@ -26,6 +26,7 @@ jobs:
       - name: Optimize, validate parity, and pin hashes
         run: |
           python image-optimizer/run.py --manifest image-sources/models.json --model-dir work/models --output-dir work/results --all --include-heavy --max-model-mb 80 --warmups 0 --repeats 1
+          python image-optimizer/validate_tiny.py --manifest image-sources/models.json --model-dir work/models --output-dir work/tiny
           python - <<'PY'
           import csv, hashlib, json, pathlib, shutil
           rows={r['filename']:r for r in csv.DictReader(open('image-sources/target-pins.csv')) if r['status']=='optimized_passed'}
@@ -35,6 +36,7 @@ jobs:
           if bad: raise SystemExit(f"Parity/validation failures: {bad}")
           for name,pin in rows.items():
               candidate=out/(pathlib.Path(name).stem+'.optimized.onnx')
+              if not candidate.exists(): candidate=pathlib.Path('work/tiny')/name
               if not candidate.exists(): raise SystemExit(f'Missing candidate: {candidate}')
               raw=candidate.read_bytes(); digest=hashlib.sha256(raw).hexdigest()
               if len(raw)!=int(pin['target_bytes']) or digest!=pin['target_sha256']:
