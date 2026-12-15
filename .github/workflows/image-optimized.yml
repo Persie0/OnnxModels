@@ -1,0 +1,48 @@
+name: Build optimized Image Enhancer models
+on:
+  push:
+    branches: [optimized-models-image]
+    paths:
+      - '.github/workflows/image-optimized.yml'
+      - 'image-optimizer/**'
+      - 'image-sources/**'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install pinned ONNX tools
+        run: python -m pip install numpy==1.26.4 onnx==1.17.0 onnxruntime==1.22.0
+      - name: Download and verify source models
+        run: |
+          python image-optimizer/download.py --manifest image-sources/models.json --output work/models
+          for f in image-sources/video/*.onnx; do cp "$f" work/models/; done
+      - name: Optimize, validate parity, and pin hashes
+        run: |
+          python image-optimizer/run.py --manifest image-sources/models.json --model-dir work/models --output-dir work/results --all --include-heavy --max-model-mb 80 --warmups 0 --repeats 1
+          python - <<'PY'
+          import csv, hashlib, json, pathlib, shutil
+          rows={r['filename']:r for r in csv.DictReader(open('image-sources/target-pins.csv')) if r['status']=='optimized_passed'}
+          out=pathlib.Path('work/results'); release=pathlib.Path('work/release'); release.mkdir(parents=True,exist_ok=True)
+          summary=json.load(open(out/'summary.json'))
+          bad=[r for r in summary['results'] if r.get('status') not in ('passed','skipped')]
+          if bad: raise SystemExit(f"Parity/validation failures: {bad}")
+          for name,pin in rows.items():
+              candidate=out/(pathlib.Path(name).stem+'.optimized.onnx')
+              if not candidate.exists(): raise SystemExit(f'Missing candidate: {candidate}')
+              raw=candidate.read_bytes(); digest=hashlib.sha256(raw).hexdigest()
+              if len(raw)!=int(pin['target_bytes']) or digest!=pin['target_sha256']:
+                  raise SystemExit(f"Pin mismatch {name}: {len(raw)} {digest}")
+              shutil.copyfile(candidate,release/name)
+          shutil.copyfile('image-sources/target-pins.csv',release/'IMAGE_MODEL_RESULTS.csv')
+          PY
+      - name: Append image model assets to optimized-models-v1
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload optimized-models-v1 work/release/* --clobber --repo "$GITHUB_REPOSITORY"
