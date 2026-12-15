@@ -1,0 +1,62 @@
+name: Build optimized stem model
+
+on:
+  push:
+    branches:
+      - optimized-models-stem
+    paths:
+      - .github/workflows/build-optimized-stem.yml
+      - tools/fast_models/**
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install pinned tooling
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r tools/fast_models/requirements.txt
+      - name: Fetch and verify upstream model
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p source output
+          curl -fL https://github.com/jinay1991/spleeter/releases/download/v2.3/5stems.tar.gz -o source/5stems.tar.gz
+          tar -xzf source/5stems.tar.gz models/5stems/5stems.tflite
+          cp models/5stems/5stems.tflite source/5stems.tflite
+          echo "a9d6a1a6b7fe5746175a73c6e7b8c488e67218e74474530ca448e0d209b73ccc  source/5stems.tflite" | sha256sum --check
+      - name: Build fixed 8-second FP32 model
+        run: |
+          python tools/fast_models/optimize.py --source source/5stems.tflite --output output/5stems_fast_fp32.tflite
+          python tools/fast_models/specialize.py --input output/5stems_fast_fp32.tflite --output output/5stems_fast_8s.tflite
+      - name: Verify equivalence and write checksums
+        run: |
+          python tools/fast_models/verify.py --model source/5stems.tflite --candidate output/5stems_fast_8s.tflite --threads 1 --max-abs-error 0 --json
+          sha256sum output/5stems_fast_8s.tflite | tee output/SHA256SUMS
+          wc -c output/5stems_fast_8s.tflite
+      - name: Upload workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: optimized-stem-8s-fp32
+          path: |
+            output/5stems_fast_8s.tflite
+            output/SHA256SUMS
+            THIRD_PARTY_NOTICES_STEM.md
+          if-no-files-found: error
+      - name: Publish optimized stem asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if ! gh release view optimized-models-v1 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create optimized-models-v1 --repo "$GITHUB_REPOSITORY" --title "Optimized models v1" --notes-file THIRD_PARTY_NOTICES_STEM.md
+          fi
+          gh release upload optimized-models-v1 output/5stems_fast_8s.tflite output/SHA256SUMS THIRD_PARTY_NOTICES_STEM.md --clobber --repo "$GITHUB_REPOSITORY"
