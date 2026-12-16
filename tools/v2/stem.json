@@ -1,0 +1,10 @@
+[
+  {
+    "filename": "5stems_fast_8s.tflite",
+    "sha256": "df6d6da65ee0c4030a494e86eb116d33de54d58230f013b28423da987d2fe287",
+    "bytes": 102427888,
+    "source_sha256": "700e224a22691c8f56fb10995eef474b1fd7e7bf4730f362211b63bfd8c91386",
+    "source_bytes": 196632352,
+    "method": "fp16-storage"
+  }
+]

@@ -1,0 +1,138 @@
+[
+  {
+    "filename": "anime2xhigh_t128_fp32.onnx",
+    "sha256": "a21ef8aeb60ade3a79b7cf82a6b7d8cd841dd03f5f9ffca3ff1fd742a48796f9",
+    "bytes": 33759146,
+    "source_sha256": "2850a2697a64bed2fa12a5da1d057d53ced3d822c14d21645f5fa8a6ee142eaf",
+    "source_bytes": 67083853,
+    "method": "fp16-storage"
+  },
+  {
+    "filename": "anime2xlow_t128_fp32.onnx",
+    "sha256": "9f3b90c1d87758152f69b21a7b16535081df5791d3d5b081070ea52a6f2aec11",
+    "bytes": 8828597,
+    "source_sha256": "6f98fcc3ec306968ed626bfd51fcb277621557a5793bdfb97b2454347a357794",
+    "source_bytes": 17424828,
+    "method": "fp16-storage"
+  },
+  {
+    "filename": "anime4xhigh_t128_fp32.onnx",
+    "sha256": "99a7dbad295510b517a11dd087bc10a4a80c45ef03a6635035b891381a270ad2",
+    "bytes": 4395841,
+    "source_sha256": "230f68f549ff19fed6f04ff1af9cc225888d4bf87293c33bb1b3466514bdcf4c",
+    "source_bytes": 25825145,
+    "method": "lossless-fp32"
+  },
+  {
+    "filename": "anime4xlow_t128_fp32.onnx",
+    "sha256": "30dece7f697c99f98a93a8047d731ae15a8bfecf9c82ff6308e097a46ff08b2e",
+    "bytes": 876431,
+    "source_sha256": "83146889767adbb08dfafcb3ce92211887c0847a7d6e57b6c1b53e83252effc2",
+    "source_bytes": 1723316,
+    "method": "fp16-storage"
+  },
+  {
+    "filename": "art4xhigh_t128_fp32.onnx",
+    "sha256": "0e093ffafcf19e46d590117f89ea8f93b19b59de2997c78cc8ba0a5739577e03",
+    "bytes": 15125838,
+    "source_sha256": "e6b9ed323bc52c92d57a2629abd448f57101f8d9d8d4ed289c8bd1c47604ee41",
+    "source_bytes": 29856655,
+    "method": "fp16-storage"
+  },
+  {
+    "filename": "denoise_t128_fp32.onnx",
+    "sha256": "b62a584c30ad02d7a1fdbe9a2789e23fe43a7e6a82cc27f35bca22717ebaff97",
+    "bytes": 1208917,
+    "source_sha256": "3957aedcaa461cd650e39bf682f65555622eb1b9c913fcf6bacf181e52cc8a54",
+    "source_bytes": 2393297,
+    "method": "fp16-storage"
+  },
+  {
+    "filename": "dncnn_t128_fp32.onnx",
+    "sha256": "9ddecfa539c4e35812f7fb60b6a296dc828262a3b8d226e48c740b833400eda0",
+    "bytes": 15073754,
+    "source_sha256": "3b4fc18f77fb2f29f50f8b288998cf5034717173ff1eacb435fce1e3903b35c9",
+    "source_bytes": 29752731,
+    "method": "fp16-storage"
+  },
+  {
+    "filename": "general2xhigh_t128_fp32.onnx",
+    "sha256": "579b9bdee6d58438db002ffc1e6973aedf9e991f3274276063acdea95c3b473d",
+    "bytes": 15084218,
+    "source_sha256": "246a9c8df6422e96e8cb8338731ec8f54539c348618e71dbbb9cfe260b395e2d",
+    "source_bytes": 29773565,
+    "method": "fp16-storage"
+  },
+  {
+    "filename": "general2xlow_t128_fp32.onnx",
+    "sha256": "6fd6a983701e7738b3a707d48a02ba8880df82f5f9bceb374acf5e207ea5def4",
+    "bytes": 1219709,
+    "source_sha256": "b2b0c10efd1dbeae5ba091ad50c00b6d0b8038ab845e9ce9fe59a04e88ad6326",
+    "source_bytes": 2414461,
+    "method": "fp16-storage"
+  },
+  {
+    "filename": "general4xhigh_t128_fp32.onnx",
+    "sha256": "9e820d0d4ada7213a2f32b1fbe2f41eeaaeca7e5b2d9952fa8147741d051660c",
+    "bytes": 33748472,
+    "source_sha256": "ea4d6e581619eb2b1b14abf73e4b6b238cbca21d5d22245471e9a97aace578f3",
+    "source_bytes": 67062833,
+    "method": "fp16-storage"
+  },
+  {
+    "filename": "general4xlow_t128_fp32.onnx",
+    "sha256": "934c92df8586291a6b67f1031f57769f969438ba21d7ced9a2f6ba069575e692",
+    "bytes": 8771722,
+    "source_sha256": "d6ae4ec9e713c5c5c5ed9ccecc0c944fdafa8c754052f894036ce5ff66a54a14",
+    "source_bytes": 17312678,
+    "method": "fp16-storage"
+  },
+  {
+    "filename": "lowlight_t128_fp32.onnx",
+    "sha256": "2117d587824e4dc69e3fdaa8e76bb48e7b7ca38199f5a41e25c0ab61fe0b0171",
+    "bytes": 1208917,
+    "source_sha256": "631ea4de2403f0d22c886a567adb10eb05c56e3583e797475228d77598d177d8",
+    "source_bytes": 2393297,
+    "method": "fp16-storage"
+  },
+  {
+    "filename": "retouche_t128_fp32.onnx",
+    "sha256": "27fe4687f9d9ab16e0cc1934cdedbe5d30014e1a12ba4922e6cca9a7620ba719",
+    "bytes": 1208917,
+    "source_sha256": "e50851aa93c24b896540191d05498b885c1c82e8a7602eaa2b1823610b8df3f0",
+    "source_bytes": 2393297,
+    "method": "fp16-storage"
+  },
+  {
+    "filename": "text2xhigh_t128_fp32.onnx",
+    "sha256": "4c6912c09018c60a5419a996cb029bf04ead5ff81b06f0f050a98d77852bf715",
+    "bytes": 15084218,
+    "source_sha256": "521055500c6685309b78ff94930c001b5c06f1f08feaffd49cfbac8873fe9d44",
+    "source_bytes": 29773565,
+    "method": "fp16-storage"
+  },
+  {
+    "filename": "text2xlow_t128_fp32.onnx",
+    "sha256": "5a2278cd2ad30471eef4dbb15d12f83551ee7e98acd847d622ca6f7e0fce8196",
+    "bytes": 1219709,
+    "source_sha256": "5f8150f96e008f33a34a2cc094e33dc1f800cc968a2a80b83fdcd61cdb4c908a",
+    "source_bytes": 2414461,
+    "method": "fp16-storage"
+  },
+  {
+    "filename": "text4xlow_t128_fp32.onnx",
+    "sha256": "be0fc0a0222cba97679b682d8bc6b1ad60d4db3992f801b8781d1433df1f6dfc",
+    "bytes": 4029349,
+    "source_sha256": "dc240c6562639fa15599af938b5e0beda0dcee2581701f0b69529c6bfe74ec99",
+    "source_bytes": 5220043,
+    "method": "fp16-storage"
+  },
+  {
+    "filename": "GFPGANv1.4.onnx",
+    "sha256": "cdae1cc2c32c7950a2f5e5eb63a620c31435fc03782a97757835c9f9a4141d57",
+    "bytes": 170266119,
+    "source_sha256": "cd7311b8d9e13cdb1e208b12363182da58c7bf45e26d1aa67bbeac4751aae92e",
+    "source_bytes": 340256686,
+    "method": "fp16-storage"
+  }
+]

@@ -1,0 +1,23 @@
+name: Publish compact models v2
+on:
+  push:
+    branches: [publish-compact-models-v2]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install numpy==1.26.4 onnx==1.17.0 onnxruntime==1.22.0 Pillow==13.0.0 tensorflow-cpu==2.16.1 flatbuffers==26.12.11
+      - run: python tools/v2/build.py
+      - name: Publish verified models
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view optimized-models-v2 >/dev/null 2>&1 || gh release create optimized-models-v2 --title 'Optimized models v2' --notes 'Compact model weights verified against recorded SHA-256 values.'
+          gh release upload optimized-models-v2 v2-build/out/* --clobber
