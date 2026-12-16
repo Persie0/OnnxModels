@@ -20,4 +20,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release view optimized-models-v2 >/dev/null 2>&1 || gh release create optimized-models-v2 --title 'Optimized models v2' --notes 'Compact model weights verified against recorded SHA-256 values.'
-          gh release upload optimized-models-v2 v2-build/out/* --clobber
+          for model in v2-build/out/*; do
+            name=$(basename "$model")
+            gh release view optimized-models-v2 --json assets --jq '.assets[].name' | grep -Fxq "$name" || gh release upload optimized-models-v2 "$model"
+          done
