@@ -1,0 +1,59 @@
+name: Publish Stem v3 half models
+on:
+  push:
+    branches: [publish-stem-v3-half]
+permissions:
+  contents: write
+jobs:
+  build-and-publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install model tooling
+        run: python -m pip install numpy==1.26.4 tensorflow-cpu==2.16.1 flatbuffers==26.12.11
+      - name: Build and verify models
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p stem-v3/build stem-v3/release
+          BASE_URL='https://github.com/Persie0/OnnxModels/releases/download/optimized-models-v1/5stems_fast_8s.tflite'
+          SOURCE='stem-v3/build/5stems_fast_8s.tflite'
+          FP16='stem-v3/build/5stems_fast_fp16.tflite'
+          HALF='stem-v3/release/5stems_half_8s.tflite'
+          LONG='stem-v3/release/5stems_half_520192.tflite'
+          SOURCE_SHA='700e224a22691c8f56fb10995eef474b1fd7e7bf4730f362211b63bfd8c91386'
+          HALF_SHA='eecf3393deb66bea6a8860834f3cc9b22b35d55f1a5097d34d3cd17412381f2d'
+          LONG_SHA='e070fdc8e43f2976ba005b0401bd3b2853fd60cbcf6309a9da4e0489b3d9fcf8'
+
+          curl --fail --location --retry 3 "$BASE_URL" --output "$SOURCE"
+          echo "$SOURCE_SHA  $SOURCE" | sha256sum --check --status
+
+          python stem-v3/tools/fast_models/pack_fp16.py \
+            --input "$SOURCE" --output "$FP16" \
+            --expected-sha256 "$SOURCE_SHA" --min-filter-bytes 131072
+          python stem-v3/half/pack.py \
+            --input "$FP16" --output "$HALF" \
+            --expected-sha256 '27eb0de8d765daeb86b9532b776371892a3bb3a03f1cabac7e0ee9b09b5d82eb'
+          echo "$HALF_SHA  $HALF" | sha256sum --check
+
+          python stem-v3/window/rewrite.py \
+            --input "$HALF" --output "$LONG" \
+            --expected-sha256 "$HALF_SHA" --frames 520192
+          echo "$LONG_SHA  $LONG" | sha256sum --check
+
+          test -s stem-v3/README.md
+          test -s stem-v3/THIRD_PARTY_NOTICES.md
+      - name: Publish release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create optimized-stem-v3-half \
+            --title "Stem v3 Half – experimental five-stem models" --prerelease --target "$GITHUB_SHA" \
+            --notes-file stem-v3/README.md \
+            stem-v3/release/5stems_half_8s.tflite \
+            stem-v3/release/5stems_half_520192.tflite \
+            stem-v3/THIRD_PARTY_NOTICES.md
