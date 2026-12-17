@@ -1,0 +1,394 @@
+{
+  "work/fixture/sample.wav": {
+    "2-3": {
+      "vocals": {
+        "shape_match": true,
+        "max_abs_error": 0.007377699017524719,
+        "rmse": 0.0006468657734696022,
+        "snr_db": 45.9085018118776
+      },
+      "drums": {
+        "shape_match": true,
+        "max_abs_error": 0.00871191918849945,
+        "rmse": 0.0008763468458986734,
+        "snr_db": 44.50815913046566
+      },
+      "bass": {
+        "shape_match": true,
+        "max_abs_error": 0.004646651446819305,
+        "rmse": 0.0007609689265182402,
+        "snr_db": 42.20461372721935
+      },
+      "piano": {
+        "shape_match": true,
+        "max_abs_error": 0.0062455832958221436,
+        "rmse": 0.000990636623116391,
+        "snr_db": 40.43306187443484
+      },
+      "other": {
+        "shape_match": true,
+        "max_abs_error": 0.007854387164115906,
+        "rmse": 0.0008086806201465545,
+        "snr_db": 28.6749977386298
+      }
+    },
+    "2-4": {
+      "vocals": {
+        "shape_match": true,
+        "max_abs_error": 0.02844236046075821,
+        "rmse": 0.0013098580178757281,
+        "snr_db": 39.780300808141305
+      },
+      "drums": {
+        "shape_match": true,
+        "max_abs_error": 0.03433217108249664,
+        "rmse": 0.0025406065118663574,
+        "snr_db": 35.262931550666934
+      },
+      "bass": {
+        "shape_match": true,
+        "max_abs_error": 0.034669406712055206,
+        "rmse": 0.0035983112457184355,
+        "snr_db": 28.709977667044896
+      },
+      "piano": {
+        "shape_match": true,
+        "max_abs_error": 0.02120843343436718,
+        "rmse": 0.00255108029303167,
+        "snr_db": 32.21686690701618
+      },
+      "other": {
+        "shape_match": true,
+        "max_abs_error": 0.016879141330718994,
+        "rmse": 0.001590161527474663,
+        "snr_db": 22.801713610195694
+      }
+    },
+    "3-4": {
+      "vocals": {
+        "shape_match": true,
+        "max_abs_error": 0.0301264226436615,
+        "rmse": 0.001164740371359521,
+        "snr_db": 40.79830145504928
+      },
+      "drums": {
+        "shape_match": true,
+        "max_abs_error": 0.03287341445684433,
+        "rmse": 0.0024393156358161606,
+        "snr_db": 35.616690513549
+      },
+      "bass": {
+        "shape_match": true,
+        "max_abs_error": 0.030437961220741272,
+        "rmse": 0.003421430511292114,
+        "snr_db": 29.15128394243797
+      },
+      "piano": {
+        "shape_match": true,
+        "max_abs_error": 0.01951948704663664,
+        "rmse": 0.0022667607880713474,
+        "snr_db": 33.25007814644768
+      },
+      "other": {
+        "shape_match": true,
+        "max_abs_error": 0.015635177493095398,
+        "rmse": 0.001229125079134771,
+        "snr_db": 24.931921781148098
+      }
+    }
+  },
+  "work/v4/audio/a60.wav": {
+    "2-3": {
+      "vocals": {
+        "shape_match": true,
+        "max_abs_error": 0.020034626126289368,
+        "rmse": 0.001607041747723708,
+        "snr_db": 24.60701365175789
+      },
+      "drums": {
+        "shape_match": true,
+        "max_abs_error": 0.03706860542297363,
+        "rmse": 0.002266186593985191,
+        "snr_db": 34.611165436317584
+      },
+      "bass": {
+        "shape_match": true,
+        "max_abs_error": 0.012430727481842041,
+        "rmse": 0.0018546249164915869,
+        "snr_db": 40.27111599773092
+      },
+      "piano": {
+        "shape_match": true,
+        "max_abs_error": 0.00013040192425251007,
+        "rmse": 4.485172389420345e-06,
+        "snr_db": 21.907028783445227
+      },
+      "other": {
+        "shape_match": true,
+        "max_abs_error": 0.03827500343322754,
+        "rmse": 0.001925270876862773,
+        "snr_db": 33.33254734471521
+      }
+    },
+    "2-4": {
+      "vocals": {
+        "shape_match": true,
+        "max_abs_error": 0.020026132464408875,
+        "rmse": 0.001678804046347382,
+        "snr_db": 24.227556685928732
+      },
+      "drums": {
+        "shape_match": true,
+        "max_abs_error": 0.12441912293434143,
+        "rmse": 0.005709918803158307,
+        "snr_db": 26.58448010811362
+      },
+      "bass": {
+        "shape_match": true,
+        "max_abs_error": 0.038078516721725464,
+        "rmse": 0.005007320253262005,
+        "snr_db": 31.644130431207927
+      },
+      "piano": {
+        "shape_match": true,
+        "max_abs_error": 0.0001302200835198164,
+        "rmse": 4.481204351529791e-06,
+        "snr_db": 21.914716602604027
+      },
+      "other": {
+        "shape_match": true,
+        "max_abs_error": 0.12114813923835754,
+        "rmse": 0.004466099789992912,
+        "snr_db": 26.023815719438353
+      }
+    },
+    "3-4": {
+      "vocals": {
+        "shape_match": true,
+        "max_abs_error": 0.013549978844821453,
+        "rmse": 0.00043049172227797167,
+        "snr_db": 35.82030191137824
+      },
+      "drums": {
+        "shape_match": true,
+        "max_abs_error": 0.09113466739654541,
+        "rmse": 0.004897267738518007,
+        "snr_db": 27.91228500866285
+      },
+      "bass": {
+        "shape_match": true,
+        "max_abs_error": 0.042056936072185636,
+        "rmse": 0.005059755389006224,
+        "snr_db": 31.570384063015723
+      },
+      "piano": {
+        "shape_match": true,
+        "max_abs_error": 6.470101652666926e-06,
+        "rmse": 2.8635011492721537e-07,
+        "snr_db": 45.373187457216474
+      },
+      "other": {
+        "shape_match": true,
+        "max_abs_error": 0.08661553263664246,
+        "rmse": 0.003340296377328667,
+        "snr_db": 28.562477271754606
+      }
+    }
+  },
+  "work/v4/audio/b60.wav": {
+    "2-3": {
+      "vocals": {
+        "shape_match": true,
+        "max_abs_error": 0.007172703742980957,
+        "rmse": 0.0004209393854169429,
+        "snr_db": 35.43261053337099
+      },
+      "drums": {
+        "shape_match": true,
+        "max_abs_error": 0.009949563071131706,
+        "rmse": 0.0007949020613282545,
+        "snr_db": 47.77869642712983
+      },
+      "bass": {
+        "shape_match": true,
+        "max_abs_error": 6.696081254631281e-05,
+        "rmse": 3.1782269416467847e-06,
+        "snr_db": 24.709073260841194
+      },
+      "piano": {
+        "shape_match": true,
+        "max_abs_error": 0.0020498075682553463,
+        "rmse": 0.00017202683421644571,
+        "snr_db": 30.232579142644603
+      },
+      "other": {
+        "shape_match": true,
+        "max_abs_error": 0.00982348620891571,
+        "rmse": 0.0008842314904316255,
+        "snr_db": 39.72919452867838
+      }
+    },
+    "2-4": {
+      "vocals": {
+        "shape_match": true,
+        "max_abs_error": 0.007172703742980957,
+        "rmse": 0.0005291780605320585,
+        "snr_db": 33.444965181260585
+      },
+      "drums": {
+        "shape_match": true,
+        "max_abs_error": 0.019625984132289886,
+        "rmse": 0.001456916372841228,
+        "snr_db": 42.51627641225867
+      },
+      "bass": {
+        "shape_match": true,
+        "max_abs_error": 0.00017127918545156717,
+        "rmse": 7.413310144838608e-06,
+        "snr_db": 17.352527962539913
+      },
+      "piano": {
+        "shape_match": true,
+        "max_abs_error": 0.002049808499577921,
+        "rmse": 0.00017200663421614785,
+        "snr_db": 30.233599130463098
+      },
+      "other": {
+        "shape_match": true,
+        "max_abs_error": 0.019626604043878615,
+        "rmse": 0.0015346475090184718,
+        "snr_db": 34.94034130323772
+      }
+    },
+    "3-4": {
+      "vocals": {
+        "shape_match": true,
+        "max_abs_error": 0.004644637927412987,
+        "rmse": 0.00029455684349684563,
+        "snr_db": 38.496032168716994
+      },
+      "drums": {
+        "shape_match": true,
+        "max_abs_error": 0.017375503666698933,
+        "rmse": 0.0011341095143939525,
+        "snr_db": 44.69248620355651
+      },
+      "bass": {
+        "shape_match": true,
+        "max_abs_error": 0.0002150730142602697,
+        "rmse": 9.434586003011759e-06,
+        "snr_db": 15.491428372314859
+      },
+      "piano": {
+        "shape_match": true,
+        "max_abs_error": 9.256294288206846e-05,
+        "rmse": 4.308681890133903e-06,
+        "snr_db": 62.22924333734041
+      },
+      "other": {
+        "shape_match": true,
+        "max_abs_error": 0.01736684888601303,
+        "rmse": 0.0011685314583929046,
+        "snr_db": 37.30526399499808
+      }
+    }
+  },
+  "work/v2/stem/audio_last8.wav": {
+    "2-3": {
+      "vocals": {
+        "shape_match": true,
+        "max_abs_error": 0.01772470772266388,
+        "rmse": 0.0014214370745496091,
+        "snr_db": 38.769626351568526
+      },
+      "drums": {
+        "shape_match": true,
+        "max_abs_error": 0.009713947772979736,
+        "rmse": 0.0007285815089521233,
+        "snr_db": 45.894104602213574
+      },
+      "bass": {
+        "shape_match": true,
+        "max_abs_error": 0.005244910717010498,
+        "rmse": 0.0005595386666887009,
+        "snr_db": 43.686169614749474
+      },
+      "piano": {
+        "shape_match": true,
+        "max_abs_error": 0.017603039741516113,
+        "rmse": 0.0015425723583233186,
+        "snr_db": 36.19691178189629
+      },
+      "other": {
+        "shape_match": true,
+        "max_abs_error": 0.010257378220558167,
+        "rmse": 0.0008414458050808857,
+        "snr_db": 30.651109508302227
+      }
+    },
+    "2-4": {
+      "vocals": {
+        "shape_match": true,
+        "max_abs_error": 0.017723448574543,
+        "rmse": 0.0014412858890199046,
+        "snr_db": 38.64917643242713
+      },
+      "drums": {
+        "shape_match": true,
+        "max_abs_error": 0.011526629328727722,
+        "rmse": 0.0014929361409473157,
+        "snr_db": 39.66284286840566
+      },
+      "bass": {
+        "shape_match": true,
+        "max_abs_error": 0.024879418313503265,
+        "rmse": 0.0024698543695620555,
+        "snr_db": 30.789344754874683
+      },
+      "piano": {
+        "shape_match": true,
+        "max_abs_error": 0.01973862200975418,
+        "rmse": 0.0023132684392576847,
+        "snr_db": 32.677302026523705
+      },
+      "other": {
+        "shape_match": true,
+        "max_abs_error": 0.011203356087207794,
+        "rmse": 0.000989620497803498,
+        "snr_db": 29.24225885798497
+      }
+    },
+    "3-4": {
+      "vocals": {
+        "shape_match": true,
+        "max_abs_error": 0.002744331955909729,
+        "rmse": 0.00020919993219011113,
+        "snr_db": 55.41713334900379
+      },
+      "drums": {
+        "shape_match": true,
+        "max_abs_error": 0.009217701852321625,
+        "rmse": 0.0013142677144028542,
+        "snr_db": 40.774172462710325
+      },
+      "bass": {
+        "shape_match": true,
+        "max_abs_error": 0.023269332945346832,
+        "rmse": 0.0023784656846690686,
+        "snr_db": 31.116505420845925
+      },
+      "piano": {
+        "shape_match": true,
+        "max_abs_error": 0.013523727655410767,
+        "rmse": 0.0016997868815327344,
+        "snr_db": 35.35054397993907
+      },
+      "other": {
+        "shape_match": true,
+        "max_abs_error": 0.005055099725723267,
+        "rmse": 0.0005060945114170367,
+        "snr_db": 35.046512509744126
+      }
+    }
+  }
+}

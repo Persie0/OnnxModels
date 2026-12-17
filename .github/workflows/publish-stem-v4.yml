@@ -1,0 +1,41 @@
+name: Build and verify Stem v4
+on:
+  push:
+    branches: [publish-stem-v4]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      OPENBLAS_CORETYPE: Haswell
+      OPENBLAS_NUM_THREADS: '1'
+      TF_CPP_MIN_LOG_LEVEL: '3'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install numpy==1.26.4 tensorflow-cpu==2.16.1 flatbuffers==26.12.11
+      - name: Rebuild calibrated model and check pinned hashes
+        working-directory: stem-v4
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 https://github.com/Persie0/OnnxModels/releases/download/optimized-stem-v3-half/5stems_half_8s.tflite -o v3.tflite
+          echo "9bae262321284ac2ce0a1af24058030303f8c81601a879a03d416e7b3498d75c  calibration.txt" | sha256sum -c
+          python block.py --source v3.tflite --block 448 --output block.tflite
+          python compress.py --input block.tflite --rank 320 --output 5stems_v4.tflite
+          sha256sum 5stems_v4.tflite
+          echo "f76a7013f8071ce26fd664039659101b58b7b776f0cbf99896c5675d93ea0827  5stems_v4.tflite" | sha256sum -c
+          python verify.py --model v3.tflite --candidate 5stems_v4.tflite --threads 1 --json
+          gzip -9 -n -k 5stems_v4.tflite
+          gzip -cd 5stems_v4.tflite.gz | cmp - 5stems_v4.tflite
+      - name: Publish experimental models
+        working-directory: stem-v4
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create optimized-stem-v4 --prerelease --target "$GITHUB_SHA" \
+            --title "Stem v4 – compact eight-second separator" --notes-file README.md \
+            5stems_v4.tflite 5stems_v4.tflite.gz THIRD_PARTY_NOTICES.md

@@ -1,0 +1,37 @@
+{
+  "sample_rate": 44100,
+  "threads": 4,
+  "warmups_per_model": 1,
+  "alternating_pairs": 5,
+  "pcm": "same deterministic synthetic stereo float32 signal",
+  "models": {
+    "v3": {
+      "path": "work/v3/top25/stems_fp16_top25_int8.tflite",
+      "window_frames": 352800,
+      "window_seconds": 8.0,
+      "raw_seconds": [
+        1.0559920800001237,
+        1.0931119030001355,
+        1.0781054950000453,
+        1.0480321819998153,
+        1.105871850000085
+      ],
+      "median_seconds": 1.0781054950000453,
+      "windows_per_second": 0.9275530127967282
+    },
+    "v4": {
+      "path": "work/v4/aware/5stems_v4.tflite",
+      "window_frames": 352800,
+      "window_seconds": 8.0,
+      "raw_seconds": [
+        0.9264314349998131,
+        0.9939299940001547,
+        0.9663341129999026,
+        0.9373911909999606,
+        0.9298514639999667
+      ],
+      "median_seconds": 0.9373911909999606,
+      "windows_per_second": 1.0667904814992464
+    }
+  }
+}
