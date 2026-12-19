@@ -32,6 +32,16 @@ def package(kind,mode,src,root,output):
             'Native keeps weights and 1008x1008 processing. Fast uses a 672x672 trunk and restores\n'
             'the original feature grid. Full Fast and Full Balanced store matrix weights as INT8.\n'
             'Keep all files from this pack together. See manifest.json for integrity metadata.\n')
+    if mode=='evm':
+        notice += (
+            'This EV-M edition replaces only the image network with a distilled EfficientViT-B1.\n'
+            'FP16 convolution storage. FP32 inputs, activations and outputs.\n'
+            'Compact retains the W4 text encoder and decoder. Full uses the Balanced text encoder.\n'
+            'EfficientSAM3 by Simon Zeng et al., https://github.com/SimonZeng7108/efficientsam3\n'
+            'EfficientViT by MIT HAN Lab, https://github.com/mit-han-lab/efficientvit\n'
+            'Checkpoint: https://huggingface.co/Simon7108528/EfficientSAM3/tree/85b05896928f974e308f889d7ccb2eefc069de98/efficientsam3_ft\n'
+            'Image graph exported by PIXL, https://huggingface.co/xuckless/pixl-efficientsam3-onnx/tree/7e9f0f6857d8cdf22c3baabd41e04750defa59c9\n'
+            'Unofficial conversion. Accuracy can drop substantially, particularly at high confidence.\n')
     (root/'NOTICE.txt').write_text(notice)
     with zipfile.ZipFile(output/name,'w',compression=zipfile.ZIP_DEFLATED,compresslevel=5) as z:
         for path in sorted(root.rglob('*')):

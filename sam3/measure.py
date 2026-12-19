@@ -92,6 +92,11 @@ def run(kind, root, dataset, dest, limit):
         row=dict(image=n,prompt=prompt,objects=len(gt),detections=len(selected),
                  iou=float((pred&truth).sum()/(pred|truth).sum()),peak_score=float(prob.max()),
                  vision_s=vision-start,text_s=text-vision,head_s=end-text,total_s=end-start)
+        for threshold in (.3,.2):
+            lo=masks[prob>=threshold]>0
+            union=lo.any(0)
+            row[f'iou_at_{threshold}']=float((truth&union).sum()/(truth|union).sum())
+            row[f'detections_at_{threshold}']=len(lo)
         print(n,prompt,'IoU %.3f, count %d/%d, %.3f s'%(
             row['iou'],len(selected),len(gt),end-start),flush=True)
         report['rows'].append(row)
