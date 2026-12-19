@@ -1,0 +1,21 @@
+name: Publish SAM 3 Balanced individual files
+on:
+  push:
+    branches: [publish-sam3-balanced-files]
+    paths: [.github/workflows/publish-sam3-balanced-files.yml]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fetch and verify published archive
+        run: |
+          curl -fL --retry 3 https://github.com/Persie0/OnnxModels/releases/download/sam3-litert-v1-1/sam3-full-balanced.zip -o model.zip
+          echo "119dd23455292e8d116dca4a4fb4eacd1639e4ac0ca00f57bd7fcd0a38bf0bc8  model.zip" | sha256sum -c
+          unzip -q model.zip -d model
+      - name: Publish graph files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload sam3-litert-v1-1 model/sam3_vision.tflite model/sam3_text.tflite model/sam3_head.tflite --repo "$GITHUB_REPOSITORY"
