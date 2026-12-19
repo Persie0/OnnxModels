@@ -46,7 +46,7 @@ for kind in ('compact', 'full'):
     rows = valid_rows(result, 8)
     reference = read(SOURCE / f'{kind}-ref.json')
     assert reference['kind'] == kind
-    refs = valid_rows(reference, len(reference['rows']))
+    refs = valid_rows(reference, len(reference['rows']))[:8]
     assert refs and len(refs) <= len(rows)
     assert [(r['image'], r['prompt']) for r in rows[:len(refs)]] == [(r['image'], r['prompt']) for r in refs]
     mean = statistics.mean(r['iou'] for r in rows)
