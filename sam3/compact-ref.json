@@ -1,0 +1,34 @@
+{
+  "kind": "compact",
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "litert": "2.5.0",
+  "load_s": 3.091938693999964,
+  "threads": 4,
+  "rows": [
+    {
+      "image": 42,
+      "prompt": "dog",
+      "objects": 1,
+      "detections": 1,
+      "iou": 0.9323308270676691,
+      "peak_score": 0.7463649117229914,
+      "vision_s": 250.13888972299992,
+      "text_s": 7.795409761999963,
+      "head_s": 15.355184488000077,
+      "total_s": 273.28948397299996
+    },
+    {
+      "image": 25,
+      "prompt": "giraffe",
+      "objects": 2,
+      "detections": 2,
+      "iou": 0.8535058430717863,
+      "peak_score": 0.8382709620382092,
+      "vision_s": 210.033957462,
+      "text_s": 1.5059775429999718,
+      "head_s": 10.025265513000022,
+      "total_s": 221.56520051799998
+    }
+  ],
+  "peak_rss_kib": 7270804
+}

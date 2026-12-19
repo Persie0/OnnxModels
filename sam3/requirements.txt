@@ -1,0 +1,4 @@
+ai-edge-litert==2.5.0
+numpy==2.2.6
+flatbuffers==26.12.11
+Pillow==13.0.0

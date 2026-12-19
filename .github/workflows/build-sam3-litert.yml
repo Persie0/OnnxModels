@@ -1,0 +1,85 @@
+name: Build and publish SAM 3 LiteRT
+on:
+  push:
+    branches: [publish-sam3-litert-v1]
+    paths: ['sam3/**', '.github/workflows/build-sam3-litert.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: sam3-litert-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        kind: [full, compact]
+        mode: [native, fast]
+        include:
+          - kind: full
+            mode: balanced
+    env:
+      KIND: ${{ matrix.kind }}
+      MODE: ${{ matrix.mode }}
+      OPENBLAS_NUM_THREADS: '1'
+      PYTHONUNBUFFERED: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r sam3/requirements.txt
+      - name: Fetch and verify pinned upstream data
+        run: python sam3/fetch.py "$KIND"
+      - name: Rewrite graphs and check signatures
+        run: |
+          python sam3/convert.py "$KIND" "$MODE" original "$MODE"
+          python sam3/package.py "$KIND" "$MODE"
+      - name: Measure masks on real photos
+        run: |
+          python sam3/measure.py "$KIND" "$MODE" coco.zip "dist/$KIND-$MODE-results.json" 6
+          lscpu > "dist/$KIND-$MODE-cpu.txt"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sam3-${{ matrix.kind }}-${{ matrix.mode }}
+          path: dist/
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 3
+
+  publish:
+    needs: build
+    if: github.repository == 'Persie0/OnnxModels' && github.ref == 'refs/heads/publish-sam3-litert-v1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: sam3-*
+          path: dist
+          merge-multiple: true
+      - name: Check quality and prepare notes
+        run: |
+          python sam3/report.py
+          cd dist
+          sha256sum *.zip *.txt *.json > SHA256SUMS
+      - name: Create a dedicated release with the repository token
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="sam3-litert-v1-${GITHUB_RUN_NUMBER}"
+          gh release create "$tag" --draft --target "$GITHUB_SHA" --title "SAM 3 LiteRT · native, balanced and fast" --notes-file release.md
+          gh release upload "$tag" dist/*
+          gh release edit "$tag" --draft=false --latest=false
