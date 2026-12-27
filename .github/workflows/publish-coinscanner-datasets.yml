@@ -1,0 +1,113 @@
+name: Publish CoinScanner datasets
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish-coinscanner-datasets.yml']
+permissions:
+  contents: write
+concurrency:
+  group: coinscanner-datasets-${{ github.run_id }}
+  cancel-in-progress: false
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+    steps:
+      - id: tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="coinscanner-datasets-${GITHUB_RUN_ID}"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          if ! gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create "$tag" --draft --target "$GITHUB_SHA" --title "CoinScanner datasets $GITHUB_RUN_ID" --notes "Dataset archives are validated before publication." --repo "$GITHUB_REPOSITORY"
+          fi
+  acquire:
+    needs: setup
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      max-parallel: 5
+      matrix:
+        dataset: [eur-eurocoin-vision, idr-icekhoffi, world-multicamera, eur-kaa, inr-cidcic, inr-coin-currency, bdt-numismatic-heritage, rf-usd-tatham, rf-eur-ec-detector, rf-jpy-fumaryu, rf-cad-ryan-hu, rf-inr-prabu, rf-idr-chandras, rf-myr-ai, rf-twd-project, rf-aed-coin-counter]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Acquire and check source archive
+        id: acquire
+        env:
+          DATASET: ${{ matrix.dataset }}
+          ROBOFLOW_API_KEY: ${{ secrets.ROBOFLOW_API_KEY }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$DATASET" == rf-* && -z "${ROBOFLOW_API_KEY:-}" ]]; then
+            echo "Roboflow export deferred: ROBOFLOW_API_KEY is not configured."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          python3 -m pip install --quiet requests huggingface_hub
+          if [[ "$DATASET" == rf-* ]]; then python3 -m pip install --quiet roboflow; fi
+          python3 scripts/acquire_coin_datasets.py "$DATASET"
+      - name: Upload verified release assets
+        if: steps.acquire.outputs.skip != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.setup.outputs.tag }}
+          DATASET: ${{ matrix.dataset }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          for archive in dataset-output/*.zip dataset-output/*.part*; do
+            [[ -f "$archive" ]] || continue
+            gh release upload "$TAG" "$archive" --repo "$GITHUB_REPOSITORY"
+          done
+          gh release upload "$TAG" "dataset-output/$DATASET.manifest.json" --repo "$GITHUB_REPOSITORY"
+  finalize:
+    if: always() && needs.setup.result == 'success'
+    needs: [setup, acquire]
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ needs.setup.outputs.tag }}
+    steps:
+      - name: Verify published bytes and manifest, then publish
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir metadata
+          gh release download "$TAG" --pattern '*.manifest.json' --dir metadata --repo "$GITHUB_REPOSITORY"
+          gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --paginate | jq -s --arg t "$TAG" '[.[][] | select(.tag_name == $t)] | if length == 1 then .[0] else error("Expected one release") end' > metadata/release.json
+          python3 - <<'PY'
+          import json, pathlib, os
+          p=pathlib.Path("metadata")
+          actual={x["name"]:x for x in json.loads((p/"release.json").read_text())["assets"]}
+          manifests=[json.loads(f.read_text()) for f in sorted(p.glob("*.manifest.json"))]
+          if not manifests: raise SystemExit("No completed archives")
+          expected={m["dataset_id"]+".manifest.json" for m in manifests}
+          lines=["# CoinScanner dataset bundle", "", "Actual downloaded data; see individual manifest files for source, license, creator and checksum.", "", "| Dataset | Images (direct + nested archive entries) | Bytes | License | Source |", "|---|---:|---:|---|---|"]
+          sha_lines=[]
+          for m in manifests:
+              for a in m["assets"]:
+                  expected.add(a["name"])
+                  remote=actual[a["name"]]
+                  if remote["state"]!="uploaded" or remote["size"]!=a["size"] or remote.get("digest")!="sha256:"+a["sha256"]:
+                      raise SystemExit("Remote asset size/digest mismatch")
+                  sha_lines.append(a["sha256"]+"  "+a["name"])
+              lines.append(f"| {m['dataset_id']} | {m['images_direct']+m['images_in_original_zips']} | {m['archive_size']} | {m['license']} | {m['source']} |")
+          if expected != set(actual): raise SystemExit("Unexpected/incomplete release assets; leaving draft")
+          all_ids={"eur-eurocoin-vision","idr-icekhoffi","world-multicamera","eur-kaa","inr-cidcic","inr-coin-currency","bdt-numismatic-heritage","rf-usd-tatham","rf-eur-ec-detector","rf-jpy-fumaryu","rf-cad-ryan-hu","rf-inr-prabu","rf-idr-chandras","rf-myr-ai","rf-twd-project","rf-aed-coin-counter"}
+          done={m["dataset_id"] for m in manifests}
+          lines+=["","Not published in this run (see workflow jobs for missing secret or source errors): "+", ".join(sorted(all_ids-done)),"","File counts are not unique photographs. Sources and versions may overlap; audit labels and rights before training. For split .zip.partNNN assets, concatenate in lexical order, then check archive_sha256 in its manifest."]
+          (p/"DATASETS.md").write_text("\n".join(lines)+"\n")
+          (p/"SHA256SUMS.txt").write_text("\n".join(sha_lines)+"\n")
+          (p/"manifest.json").write_text(json.dumps(manifests,indent=2,ensure_ascii=False))
+          print(f"Verified {len(manifests)} datasets; {len(sha_lines)} archive asset digests on GitHub")
+          PY
+          gh release upload "$TAG" metadata/DATASETS.md metadata/SHA256SUMS.txt metadata/manifest.json --repo "$GITHUB_REPOSITORY"
+          gh release edit "$TAG" --draft=false --notes-file metadata/DATASETS.md --repo "$GITHUB_REPOSITORY"
